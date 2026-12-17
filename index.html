@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#087e83">
+  <meta name="description" content="Assistant local de suivi et d'évaluation des stagiaires CCF Cash Plus.">
+  <title>Cash Plus · CCF Assistant</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <style>
+    :root{--teal:#087e83;--teal2:#0a686d;--yellow:#ffc928;--ink:#172b2c;--muted:#647477;--line:#dce7e7;--bg:#f4f8f8;--card:#fff;--red:#b42318;--shadow:0 6px 24px #0b555510}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+    button,input,textarea,select{font:inherit}button{cursor:pointer}
+    .app{max-width:1080px;margin:auto;min-height:100vh;padding-bottom:88px}
+    header{background:var(--teal);color:#fff;padding:16px max(16px,env(safe-area-inset-left));display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5;box-shadow:var(--shadow)}
+    .brand{font-weight:800;letter-spacing:.04em}.brand small{display:block;font-weight:500;opacity:.85;letter-spacing:0}
+    .iconbtn{background:#ffffff20;color:white;border:1px solid #ffffff55;border-radius:12px;padding:9px 12px}
+    main{padding:18px 16px;display:grid;gap:14px}.page-title{margin:0;font-size:1.45rem}.sub{color:var(--muted);margin-top:-8px}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat,.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+    .stat strong{font-size:1.5rem;display:block;color:var(--teal)}.stat span{font-size:.82rem;color:var(--muted)}
+    .card h2,.card h3{margin:0 0 12px}.list{display:grid;gap:9px}.trainee{width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:13px;display:flex;justify-content:space-between;gap:12px;align-items:center;color:inherit}
+    .trainee:hover{border-color:var(--teal)}.trainee b{display:block}.muted{color:var(--muted);font-size:.88rem}.pill{display:inline-block;border-radius:99px;padding:4px 9px;background:#e8f5f4;color:var(--teal2);font-size:.78rem;white-space:nowrap}
+    .btn{border:0;border-radius:12px;background:var(--teal);color:#fff;padding:11px 15px;font-weight:650}.btn:hover{background:var(--teal2)}.btn.secondary{background:#e7f1f1;color:var(--teal)}.btn.yellow{background:var(--yellow);color:#382d00}.btn.danger{background:#fff0ee;color:var(--red)}.btn.full{width:100%}
+    .actions{display:flex;flex-wrap:wrap;gap:8px}.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:.88rem;font-weight:650}.field input,.field textarea,.field select{width:100%;border:1px solid #cbdada;border-radius:11px;padding:11px;background:#fff;color:var(--ink)}textarea{min-height:84px;resize:vertical}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.skill{padding:11px 0;border-bottom:1px solid var(--line)}.skill:last-child{border:0}.skilltop{display:flex;justify-content:space-between;gap:8px;font-weight:600}.skill small{color:var(--muted);font-weight:400}.skill input{width:100%;accent-color:var(--teal);margin:10px 0 0}
+    .bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:8px 8px max(8px,env(safe-area-inset-bottom));z-index:6}
+    .nav{border:0;background:transparent;color:var(--muted);padding:8px 12px;border-radius:12px;min-width:88px}.nav.active{background:#e7f3f2;color:var(--teal);font-weight:700}
+    .notice{background:#fff8dc;border:1px solid #f2df91;padding:11px 13px;border-radius:12px;color:#5b4a0a;font-size:.86rem}
+    .empty{text-align:center;color:var(--muted);padding:28px 12px}.hidden{display:none!important}
+    .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bar .grow{flex:1}
+    .rtl{direction:rtl;text-align:right}.twoLang{display:grid;gap:2px}.twoLang .ar{direction:rtl;text-align:right;color:var(--teal2);font-size:.9rem}
+    .journal-item{padding:10px;border-left:3px solid var(--yellow);background:#fafcfc;border-radius:7px;margin:8px 0;white-space:pre-wrap}
+    dialog{border:0;border-radius:18px;padding:20px;max-width:520px;width:calc(100% - 28px);box-shadow:0 20px 60px #0003}dialog::backdrop{background:#102b2dcc}
+    @media(min-width:760px){main{padding:24px}.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}.bottom{position:static;border:0;background:transparent;padding:0 0 20px}.app{padding-bottom:0}header{padding-left:24px;padding-right:24px}}
+    @media(max-width:420px){.stats{gap:6px}.stat{padding:10px}.stat span{font-size:.72rem}.grid2{grid-template-columns:1fr}.trainee{align-items:flex-start}}
+  </style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand">CASH PLUS <small>CCF ASSISTANT · SUIVI DES STAGIAIRES</small></div>
+  <button class="iconbtn" id="settingsBtn" aria-label="Paramètres">⚙️</button>
+</header>
+<main id="main"></main>
+<nav class="bottom" aria-label="Navigation">
+  <button class="nav active" data-page="home">⌂ Accueil</button>
+  <button class="nav" data-page="add">＋ Ajouter</button>
+  <button class="nav" data-page="ai">✦ Assistant IA</button>
+</nav>
+</div>
+<dialog id="settingsDialog">
+  <h2>Paramètres / الإعدادات</h2>
+  <div class="field"><label>Nom du CCF / اسم المسؤول</label><input id="ccfName" placeholder="Nom du CCF"></div>
+  <div class="field"><label>Agence / الوكالة</label><input id="agency" placeholder="Nom ou code de l'agence"></div>
+  <div class="notice">Les données des stagiaires restent enregistrées dans le navigateur de cet appareil. Aucun compte ni synchronisation n'est activé.</div>
+  <div class="actions" style="margin-top:14px"><button class="btn" id="saveSettings">Enregistrer</button><button class="btn secondary" id="closeSettings">Fermer</button></div>
+</dialog>
+<input type="file" id="restoreFile" accept="application/json,.json" class="hidden">
+<script src="app.js"></script>
+</body>
+</html>
