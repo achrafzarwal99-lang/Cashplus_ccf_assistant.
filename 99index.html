@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#087e83">
+<meta name="description" content="Assistant local de suivi et d'évaluation des stagiaires CCF Cash Plus.">
+<title>Cash Plus · CCF Assistant</title>
+<style>
+:root{--c:#087e83;--c2:#e6f4f4;--bg:#f4f7f7;--card:#fff;--tx:#17302f;--mu:#667;--bd:#d7e3e3;--rd:#c0392b}
+@media(prefers-color-scheme:dark){:root{--c2:#12393b;--bg:#0f1a1a;--card:#172626;--tx:#e6f0f0;--mu:#9bb;--bd:#2a4040}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--c);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:15px;margin:0;letter-spacing:.5px}header small{opacity:.85;font-size:12px}
+button{font:inherit;cursor:pointer}
+.ib{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:10px;width:38px;height:38px;font-size:18px}
+nav{display:flex;gap:6px;padding:10px 12px;position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{flex:1;padding:10px 4px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-size:13px}
+nav button.on{background:var(--c);color:#fff;border-color:var(--c)}
+main{max-width:720px;margin:0 auto;padding:4px 12px 40px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat{background:var(--c2);border-radius:12px;padding:10px;text-align:center}.stat b{display:block;font-size:22px;color:var(--c)}.stat span{font-size:11px;color:var(--mu)}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;font:inherit;background:var(--card);color:var(--tx);margin:4px 0 10px}
+label{font-size:13px;color:var(--mu)}
+.btn{background:var(--c);color:#fff;border:0;border-radius:10px;padding:11px 16px}.btn.alt{background:var(--c2);color:var(--c)}.btn.del{background:#fdecea;color:var(--rd)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.t{display:flex;justify-content:space-between;align-items:center;cursor:pointer}.t h3{margin:0;font-size:16px}.t p{margin:2px 0 0;font-size:12px;color:var(--mu)}
+.badge{background:var(--c2);color:var(--c);border-radius:20px;padding:4px 12px;font-weight:700;font-size:14px}.badge.low{background:#fdecea;color:var(--rd)}
+.crit{margin:8px 0}.crit>div{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.sc{display:flex;gap:5px}.sc button{flex:1;padding:9px 0;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px}.sc button.on{background:var(--c);color:#fff;border-color:var(--c)}
+.bar{height:8px;background:var(--c2);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c)}
+.empty{text-align:center;color:var(--mu);padding:30px 10px}
+.out{white-space:pre-wrap;line-height:1.6;font-size:14px}
+dialog{border:0;border-radius:16px;padding:18px;width:min(92vw,420px);background:var(--card);color:var(--tx)}dialog::backdrop{background:rgba(0,0,0,.5)}
+h2{font-size:17px;margin:0 0 10px}.hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>CASH PLUS · CCF ASSISTANT</h1><small id="who">Suivi des stagiaires</small></div>
+  <button class="ib" data-a="settings" aria-label="Paramètres">⚙️</button>
+</header>
+<nav id="nav">
+  <button data-v="home" class="on">⌂ Accueil</button>
+  <button data-v="add">＋ Ajouter</button>
+  <button data-v="ai">✦ Assistant IA</button>
+</nav>
+<main id="app"></main>
+
+<dialog id="dlg">
+  <h2>Paramètres / الإعدادات</h2>
+  <label>Nom du CCF / اسم المسؤول</label><input id="sName">
+  <label>Agence / الوكالة</label><input id="sAg">
+  <p style="font-size:12px;color:var(--mu)">Les données restent enregistrées dans le navigateur de cet appareil. Aucun compte ni synchronisation.</p>
+  <div class="row"><button class="btn" data-a="saveSet">Enregistrer</button><button class="btn alt" data-a="closeSet">Fermer</button>
+  <button class="btn alt" data-a="export">Exporter</button></div>
+</dialog>
+
+<script>
+(function(){
+var KEY='cashplus_ccf_v1';
+var CR=[['accueil','Accueil client','استقبال الزبون'],['cash','Opérations cash','عمليات الكاش'],['proc','Respect des procédures','احترام المساطر'],['ponct','Ponctualité','الالتزام بالمواعيد'],['comm','Communication','التواصل']];
+var S={t:[],set:{name:'',agency:''}},view='home',cur=null,draft={},q='';
+function load(){try{var d=JSON.parse(localStorage.getItem(KEY));if(d&&d.t)S=d}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Stockage indisponible')}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function avgE(e){var v=CR.map(function(c){return +e.s[c[0]]||0});return v.reduce(function(a,b){return a+b},0)/CR.length}
+function avgT(t){if(!t.ev.length)return null;return t.ev.reduce(function(a,e){return a+avgE(e)},0)/t.ev.length}
+function fmt(n){return n==null?'–':n.toFixed(1)}
+function $(id){return document.getElementById(id)}
+function header(){var s=S.set;$('who').textContent=(s.name||s.agency)?[s.name,s.agency].filter(Boolean).join(' · '):'Suivi des stagiaires'}
+
+function render(){
+  header();var app=$('app'),h='';
+  [].forEach.call($('nav').children,function(b){b.classList.toggle('on',b.dataset.v===view||(view==='detail'&&b.dataset.v==='home'))});
+  if(view==='home')h=home();else if(view==='add')h=addForm();else if(view==='detail')h=detail();else h=ai();
+  app.innerHTML=h;
+}
+function home(){
+  var all=S.t,done=all.filter(function(t){return t.ev.length}),av=done.length?done.reduce(function(a,t){return a+avgT(t)},0)/done.length:null;
+  var list=all.filter(function(t){return (t.name+' '+t.post).toLowerCase().indexOf(q.toLowerCase())>-1});
+  var h='<div class="stats"><div class="stat"><b>'+all.length+'</b><span>Stagiaires</span></div><div class="stat"><b>'+fmt(av)+'</b><span>Moyenne /5</span></div><div class="stat"><b>'+(all.length-done.length)+'</b><span>À évaluer</span></div></div>';
+  h+='<input id="q" placeholder="Rechercher… / بحث" value="'+esc(q)+'">';
+  if(!list.length)return h+'<div class="empty">'+(all.length?'Aucun résultat.':'Aucun stagiaire pour le moment.<br>Appuyez sur « Ajouter ».<br>ما كاين حتى متدرب بعد.')+'</div>';
+  list.forEach(function(t){var a=avgT(t);
+    h+='<div class="card t" data-a="open" data-id="'+t.id+'"><div><h3>'+esc(t.name)+'</h3><p>'+esc(t.post||'Stagiaire')+' · '+t.ev.length+' évaluation(s)</p></div><span class="badge '+(a!=null&&a<3?'low':'')+'">'+fmt(a)+'</span></div>'});
+  return h;
+}
+function addForm(){
+  return '<div class="card"><h2>Nouveau stagiaire / متدرب جديد</h2>'+
+  '<label>Nom complet / الاسم الكامل *</label><input id="fn">'+
+  '<label>Téléphone / الهاتف</label><input id="fp" type="tel">'+
+  '<label>Poste / المنصب</label><input id="fo" placeholder="Ex : Agent guichet">'+
+  '<label>Date de début / تاريخ البداية</label><input id="fd" type="date" value="'+new Date().toISOString().slice(0,10)+'">'+
+  '<label>Notes</label><textarea id="fnote" rows="3"></textarea>'+
+  '<button class="btn" data-a="addT">Enregistrer</button></div>';
+}
+function detail(){
+  var t=find(cur);if(!t){view='home';return home()}
+  var h='<div class="card"><div class="t" style="cursor:default"><div><h3>'+esc(t.name)+'</h3><p>'+esc(t.post||'Stagiaire')+(t.phone?' · '+esc(t.phone):'')+(t.start?' · depuis '+esc(t.start):'')+'</p></div><span class="badge">'+fmt(avgT(t))+'</span></div>'+(t.notes?'<p style="font-size:13px;color:var(--mu)">'+esc(t.notes)+'</p>':'')+'</div>';
+  h+='<div class="card"><h2>Nouvelle évaluation / تقييم جديد</h2>';
+  CR.forEach(function(c){h+='<div class="crit"><div><span>'+c[1]+'</span><span>'+c[2]+'</span></div><div class="sc">';
+    for(var i=1;i<=5;i++)h+='<button data-a="sc" data-k="'+c[0]+'" data-n="'+i+'" class="'+(draft[c[0]]==i?'on':'')+'">'+i+'</button>';h+='</div></div>'});
+  h+='<label>Commentaire / ملاحظة</label><textarea id="ec" rows="2"></textarea><button class="btn" data-a="saveEv">Enregistrer l\'évaluation</button></div>';
+  h+='<h2 style="margin-top:16px">Historique</h2>';
+  if(!t.ev.length)h+='<div class="empty">Aucune évaluation.</div>';
+  t.ev.slice().reverse().forEach(function(e){h+='<div class="card"><div class="t" style="cursor:default"><b>'+esc(e.d)+'</b><span class="badge">'+fmt(avgE(e))+'</span></div>';
+    CR.forEach(function(c){var v=+e.s[c[0]]||0;h+='<div style="font-size:12px;margin-top:6px">'+c[1]+' · '+v+'/5</div><div class="bar"><i style="width:'+v*20+'%"></i></div>'});
+    if(e.c)h+='<p style="font-size:13px">'+esc(e.c)+'</p>';h+='</div>'});
+  h+='<div class="row"><button class="btn alt" data-a="ask" data-id="'+t.id+'">✦ Analyse IA</button><button class="btn del" data-a="delT" data-id="'+t.id+'">Supprimer</button></div>';
+  return h;
+}
+function ai(){
+  var h='<div class="card"><h2>Assistant IA / المساعد</h2><label>Stagiaire / المتدرب</label><select id="aiSel"><option value="">— choisir —</option>';
+  S.t.forEach(function(t){h+='<option value="'+t.id+'"'+(t.id===cur?' selected':'')+'>'+esc(t.name)+'</option>'});
+  h+='</select><button class="btn" data-a="analyse">Analyser</button></div><div id="aiOut"></div>';
+  return h;
+}
+function find(id){return S.t.filter(function(t){return t.id===id})[0]}
+function analyse(t){
+  if(!t.ev.length)return 'Aucune évaluation pour '+t.name+'. Commencez par une première évaluation.\nما كاينش تقييم بعد.';
+  var tot={};CR.forEach(function(c){tot[c[0]]=t.ev.reduce(function(a,e){return a+(+e.s[c[0]]||0)},0)/t.ev.length});
+  var ks=CR.slice().sort(function(a,b){return tot[b[0]]-tot[a[0]]}),best=ks[0],worst=ks[ks.length-1],a=avgT(t),tr='';
+  if(t.ev.length>1){var d=avgE(t.ev[t.ev.length-1])-avgE(t.ev[t.ev.length-2]);tr=d>0.2?'📈 Progression par rapport à la dernière évaluation (+'+d.toFixed(1)+').':d<-0.2?'📉 Baisse par rapport à la dernière évaluation ('+d.toFixed(1)+').':'➡️ Niveau stable.'}
+  var lvl=a>=4?'Très bon niveau, proche de l\'autonomie.':a>=3?'Niveau correct, à consolider.':'Niveau insuffisant, accompagnement renforcé nécessaire.';
+  var lar=a>=4?'مستوى ممتاز، قريب من الاستقلالية.':a>=3?'مستوى مقبول، خاصو تقوية.':'مستوى ضعيف، خاص مرافقة مكثفة.';
+  return 'Stagiaire : '+t.name+'\nMoyenne : '+a.toFixed(1)+'/5 sur '+t.ev.length+' évaluation(s)\n'+lvl+'\n'+tr+'\n\n✅ Point fort : '+best[1]+' ('+tot[best[0]].toFixed(1)+')\n⚠️ À améliorer : '+worst[1]+' ('+tot[worst[0]].toFixed(1)+')\n\n🎯 Action proposée : une séance pratique ciblée sur « '+worst[1]+' » cette semaine, puis réévaluation sous 7 jours.\n\n— بالعربية —\n'+lar+'\nنقطة القوة: '+best[2]+'\nخاص تحسين: '+worst[2]+'\nالإجراء: حصة تطبيقية على "'+worst[2]+'" ثم إعادة التقييم بعد أسبوع.\n\n(Analyse générée localement à partir de vos notes.)';
+}
+document.addEventListener('click',function(ev){
+  var b=ev.target.closest('[data-a],[data-v]');if(!b)return;
+  if(b.dataset.v){view=b.dataset.v;draft={};render();return}
+  var a=b.dataset.a;
+  if(a==='settings'){$('sName').value=S.set.name||'';$('sAg').value=S.set.agency||'';$('dlg').showModal()}
+  else if(a==='closeSet')$('dlg').close();
+  else if(a==='saveSet'){S.set={name:$('sName').value.trim(),agency:$('sAg').value.trim()};save();$('dlg').close();render()}
+  else if(a==='export'){var u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='ccf-stagiaires.json';l.click()}
+  else if(a==='open'){cur=b.dataset.id;draft={};view='detail';render();scrollTo(0,0)}
+  else if(a==='addT'){var n=$('fn').value.trim();if(!n){alert('Nom obligatoire / الاسم ضروري');return}
+    var t={id:'t'+Date.now(),name:n,phone:$('fp').value.trim(),post:$('fo').value.trim(),start:$('fd').value,notes:$('fnote').value.trim(),ev:[]};S.t.push(t);save();cur=t.id;view='detail';render()}
+  else if(a==='sc'){draft[b.dataset.k]=+b.dataset.n;var c=$('ec')?$('ec').value:'';render();if($('ec'))$('ec').value=c}
+  else if(a==='saveEv'){if(CR.some(function(c){return !draft[c[0]]})){alert('Notez les 5 critères / نقط جميع المعايير');return}
+    find(cur).ev.push({d:new Date().toISOString().slice(0,10),s:draft,c:$('ec').value.trim()});draft={};save();render()}
+  else if(a==='delT'){if(confirm('Supprimer ce stagiaire ? / مسح المتدرب؟')){S.t=S.t.filter(function(t){return t.id!==b.dataset.id});save();view='home';render()}}
+  else if(a==='ask'){cur=b.dataset.id;view='ai';render();$('aiOut').innerHTML='<div class="card out">'+esc(analyse(find(cur)))+'</div>'}
+  else if(a==='analyse'){var id=$('aiSel').value;if(!id){alert('Choisissez un stagiaire');return}cur=id;$('aiOut').innerHTML='<div class="card out">'+esc(analyse(find(id)))+'</div>'}
+});
+document.addEventListener('input',function(e){if(e.target.id==='q'){q=e.target.value;var p=e.target.selectionStart;render();var n=$('q');n.focus();n.setSelectionRange(p,p)}});
+load();render();
+})();
+</script>
+</body>
+</html>
