@@ -46,6 +46,7 @@ h2{font-size:17px;margin:0 0 10px}.j{border-top:1px solid var(--bd);padding:8px 
 <nav id="nav"><button data-v="home" class="on">⌂ Accueil</button><button data-v="add">＋ Ajouter</button><button data-v="ai">✦ Assistant IA</button></nav>
 <main id="app"></main>
 <div id="rep"></div>
+<dialog id="kbd" style="max-height:88vh;overflow:auto"></dialog>
 <dialog id="dlg">
 <h2>Paramètres / الإعدادات</h2>
 <label>Nom du CCF / اسم المسؤول</label><input id="sName">
@@ -62,21 +63,22 @@ h2{font-size:17px;margin:0 0 10px}.j{border-top:1px solid var(--bd);padding:8px 
 var KEY='cashplus_ccf_v2',OLD='cashplus_ccf_v1';
 // Collez ici l'URL de votre Worker Cloudflare (ex: https://ccf-ai.xxx.workers.dev). Vide = IA locale uniquement.
 var AI_URL='';
-var SK=[['Conformité','الامتثال'],['Opérations nationales','العمليات الوطنية'],['Envois internationaux','التحويلات الدولية'],['Utilisation Odoo','استعمال Odoo'],['Archivage','الأرشفة'],['Produits Cash Plus','منتجات Cash Plus'],['Vente et persuasion','البيع والإقناع'],['Relation client','العلاقة مع الزبناء'],['Gestion du stress','التحكم في الضغط'],['Autonomie et rapidité','الاستقلالية والسرعة']];
+var SK=[['Conformité','الامتثال'],['Opérations nationales','العمليات الوطنية'],['Envois internationaux','التحويلات الدولية'],['Utilisation Odoo','استعمال Odoo'],['Archivage','الأرشفة'],['Produits Cash Plus','منتجات Cash Plus'],['Vente et persuasion','البيع والإقناع'],['Relation client','العلاقة مع الزبناء'],['Gestion du stress','التحكم في الضغط'],['Autonomie et rapidité','الاستقلالية والسرعة'],['Traitement dossier CNSS','معالجة ملفات CNSS'],['Opérations de change','عمليات الصرف']];
+var ORDER=[0,1,2,10,11,3,4,5,6,7,8,9],TI=[0,1,2,3,4,5,6,7,10,11],kk=0;
 var ST=['En formation','À renforcer','Prêt avec accompagnement','Prêt à travailler','Formation terminée'];
 var S={t:[],set:{name:'',agency:''}},view='home',cur=null,q='',fs='',pend=null;
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function load(){try{var d=JSON.parse(localStorage.getItem(KEY));if(d&&d.t){S=d;fix()}}catch(e){}}
 function fix(){
- if(!S||typeof S!=='object')S={t:[],set:{}};if(!Array.isArray(S.t))S.t=[];if(!S.set||typeof S.set!=='object')S.set={name:'',agency:''};
+ if(!S||typeof S!=='object')S={t:[],set:{}};if(!Array.isArray(S.t))S.t=[];if(!S.set||typeof S.set!=='object')S.set={name:'',agency:''};if(!S.kb||typeof S.kb!=='object')S.kb={};
  S.t=S.t.filter(function(t){return t&&typeof t==='object'}).map(function(t){
   t.id=t.id||('t'+Math.random().toString(36).slice(2));t.name=t.name||'Sans nom';t.phone=t.phone||'';t.start=t.start||'';
   ['sc','init','tc'].forEach(function(k){var a=Array.isArray(t[k])?t[k]:[];t[k]=SK.map(function(_,i){return +a[i]||0})});
   var v=Array.isArray(t.val)?t.val:[];t.val=SK.map(function(_,i){return v[i]||''});
   ['str','weak','notes'].forEach(function(k){t[k]=t[k]||''});
   if(ST.indexOf(t.st)<0)t.st=ST[0];
-  if(!Array.isArray(t.j))t.j=[];if(!Array.isArray(t.rep))t.rep=[];
+  if(!Array.isArray(t.j))t.j=[];if(!Array.isArray(t.rep))t.rep=[];var ob=Array.isArray(t.obs)?t.obs:[];t.obs=SK.map(function(_,i){return ob[i]||''});
   return t})}
 function lastTs(t){return t.rep.length?t.rep[t.rep.length-1].ts:0}
 function dueDays(t){var b=lastTs(t)||Date.parse(t.start)||Date.now();return Math.floor((Date.now()-b)/864e5)}
@@ -87,12 +89,12 @@ function show(txt){$('aiOut').innerHTML='<div class="card out" id="res">'+esc(tx
 function online(t,m,o){o=o||{};var P={mode:m,per:o.per,topics:o.top,dest:o.ag,avg:avg(t.sc),status:t.st,skills:SK.map(function(s,i){return{n:s[0],now:t.sc[i],init:t.init[i],validated:!!t.val[i]}}),strengths:t.str.slice(0,500),weaknesses:t.weak.slice(0,500),notes:t.notes.slice(0,500)};
 var c=new AbortController(),to=setTimeout(function(){c.abort()},25000);
 return fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(P),signal:c.signal}).then(function(r){clearTimeout(to);if(!r.ok)throw 0;return r.json()}).then(function(d){if(!d.text)throw 0;return d.text})}
-var SH=["la conformité","les opérations nationales","les envois internationaux","l'utilisation d'Odoo","l'archivage","les produits Cash Plus","la vente et la persuasion","la relation client"];
+var SH=["la conformité","les opérations nationales","les envois internationaux","l'utilisation d'Odoo","l'archivage","les produits Cash Plus","la vente et la persuasion","la relation client","","","le traitement des dossiers CNSS","le change"];
 function jn(a){return a.length>1?a.slice(0,-1).join(", ")+" et "+a[a.length-1]:(a[0]||"")}
 function mail(t,o){
  var a=avg(t.sc);if(a==null)return null;
  var ok=t.st.indexOf("Prêt")===0,done=t.st===ST[4],N=t.name;
- var top=o.top||jn(SH.filter(function(x,i){return t.sc[i]>0})),lo=jn(SH.filter(function(x,i){return t.sc[i]>=1&&t.sc[i]<=2}));
+ var top=o.top||jn(TI.filter(function(i){return t.sc[i]>0}).map(function(i){return SH[i]})),lo=jn(TI.filter(function(i){return t.sc[i]>=1&&t.sc[i]<=2}).map(function(i){return SH[i]}));
  var per=o.per?" ("+o.per+")":"",sg="\n\nCordialement,\n\n"+(S.set.name||"[Nom CCF]")+"\nChargé de Conduite de Formation (CCF)\nCash Plus",sj="Compte rendu de suivi de formation – "+N,b;
  if(done){sj="Compte rendu final de formation – "+N;b="Bonjour,\n\nSuite à la période de formation de "+N+(o.per?", "+o.per:"")+", voici un bref bilan de son évolution.\n\nNous avons travaillé sur "+(top||"les différents sujets du poste")+".\n\n"+(lo?"Certains points restent à renforcer, notamment "+lo+".\n\n":"")+(ok?"Globalement, son évolution est positive"+(o.ag?" et il/elle devrait pouvoir intégrer "+o.ag+".":"."):"Un accompagnement reste nécessaire avant une prise de poste en autonomie.")}
  else if(a>=4)b="Bonjour,\n\nDurant cette période"+per+", "+N+" a travaillé sur "+top+".\n\nSon évolution est très positive : il/elle comprend rapidement les procédures et les applique correctement en pratique.\n\n"+(lo?"Point à renforcer : "+lo+".\n\n":"")+(ok?"Son niveau actuel lui permet d'envisager une prise de poste.":"Je poursuis le suivi avant de confirmer son autonomie.");
@@ -100,6 +102,56 @@ function mail(t,o){
  else if(a>=2){sj="Point sur l'évolution de formation – "+N;b="Bonjour,\n\nDurant cette période"+per+", "+N+" a travaillé sur "+top+".\n\nIl/Elle commence à comprendre les procédures, mais l'assimilation reste progressive et nécessite encore un accompagnement régulier.\n\n"+(lo?"Certains points, notamment "+lo+", demandent davantage de pratique.\n\n":"")+"Nous allons poursuivre l'accompagnement afin de consolider ses connaissances et son autonomie."}
  else{sj="Évaluation de formation – "+N;b="Bonjour,\n\nDurant cette période"+per+", "+N+" a été accompagné(e) sur "+top+".\n\nCependant, plusieurs difficultés ont été constatées"+(lo?", notamment sur "+lo:"")+".\n\nÀ ce stade, son niveau d'autonomie reste insuffisant pour assurer les tâches sans assistance. Un accompagnement supplémentaire est nécessaire pour évaluer sa progression."}
  return{s:sj,b:b+sg}}
+var DK={
+0:{d:"Vérifier l'identité du client et la validité des documents avant toute opération, selon la procédure interne.",it:[
+{p:"Client sans pièce d'identité valide ou pièce expirée",a:"Refuser poliment l'opération, expliquer la règle, ne jamais faire d'exception. Proposer de revenir avec le bon document."},
+{p:"Opération qui paraît suspecte (montants fractionnés, client pressé, bénéficiaire inconnu)",a:"Ne pas accuser le client, ne pas finaliser. Informer immédiatement le responsable / la conformité."}]},
+1:{d:"Opérations nationales : saisie, contrôle des informations, remise du reçu.",it:[
+{p:"Erreur sur le bénéficiaire ou le montant",a:"Relire à voix haute avec le client avant de valider. Si l'erreur est déjà validée, suivre la procédure d'annulation et prévenir le responsable."},
+{p:"Écart de caisse en fin de journée",a:"Recompter calmement, vérifier les reçus, ne rien cacher. Déclarer l'écart au responsable."}]},
+2:{d:"Envois internationaux : pays, bénéficiaire, frais, justificatifs, reçu.",it:[
+{p:"Nom du bénéficiaire mal orthographié ou incomplet",a:"Demander le nom exactement comme sur la pièce du bénéficiaire. Une erreur peut bloquer le retrait."},
+{p:"Client qui envoie à une personne qu'il ne connaît pas (risque d'arnaque)",a:"Poser des questions simples, avertir le client du risque, alerter le responsable si le doute persiste."},
+{p:"Opération en attente ou bloquée",a:"Expliquer le délai au client sans promettre, noter le dossier, escalader selon la procédure."}]},
+3:{d:"Odoo : enregistrer et suivre les réclamations clients.",it:[
+{p:"Réclamation saisie de façon incomplète",a:"Renseigner toutes les informations utiles (opération, date, problème). Donner au client une référence de suivi."},
+{p:"Lenteur ou panne du logiciel",a:"Noter l'heure et le problème, prévenir le responsable, ne pas faire la saisie plusieurs fois (risque de doublons)."}]},
+4:{d:"Archivage : classer les documents de façon ordonnée et confidentielle.",it:[
+{p:"Pièces manquantes ou mal classées",a:"Classer le jour même, vérifier en fin de journée que chaque opération a son justificatif."},
+{p:"Documents clients laissés visibles",a:"Ranger systématiquement, ne rien laisser sur le comptoir."}]},
+5:{d:"Produits Cash Plus : Tamwil, forfaits Orange, cartes guichet / EDP. Utiliser les appellations exactes des procédures internes.",it:[
+{p:"Question du client sur une condition qu'on ne maîtrise pas",a:"Ne jamais inventer. Dire qu'on vérifie, demander au responsable, revenir vers le client."},
+{p:"Confusion entre deux offres",a:"Présenter une offre à la fois, reformuler le besoin du client, utiliser le support officiel."}]},
+6:{d:"Vente et persuasion : présenter les services utiles au client sans insister.",it:[
+{p:"Le client refuse ou est pressé",a:"Proposer en une phrase, respecter la réponse, ne pas insister."},
+{p:"Objection sur le prix ou la confiance",a:"Écouter, expliquer simplement l'intérêt concret, donner un exemple court."}]},
+7:{d:"Relation client : accueil, écoute, clarté, courtoisie.",it:[
+{p:"Client mécontent après une longue attente",a:"S'excuser simplement, écouter sans interrompre, proposer une solution concrète."},
+{p:"Client agressif",a:"Rester calme et poli, ne pas répondre sur le même ton, appeler le responsable si besoin."}]},
+8:{d:"Gestion du stress : garder la précision pendant les moments d'affluence.",it:[
+{p:"Affluence et peur de faire une erreur",a:"Traiter un client à la fois, vérifier avant de valider, respirer, demander de l'aide plutôt que se précipiter."}]},
+9:{d:"Autonomie et rapidité : travailler seul avec fiabilité.",it:[
+{p:"Demande de l'aide à chaque opération",a:"Utiliser une check-list, essayer d'abord, et demander seulement quand la procédure ne couvre pas le cas."}]},
+10:{d:"Traitement de dossier CNSS : réception, vérification et transmission des dossiers des clients. À adapter selon les procédures réellement appliquées par l'agence Cash Plus.",it:[
+{p:"Dossier incomplet (pièce manquante ou illisible)",a:"Vérifier la liste des pièces avant d'accepter le dossier, expliquer clairement au client ce qui manque, ne pas transmettre un dossier incomplet."},
+{p:"Numéro d'immatriculation ou informations du client incorrects",a:"Comparer avec les documents du client avant de saisir et de valider. Une erreur peut retarder le traitement du dossier."},
+{p:"Le client demande où en est son dossier",a:"Vérifier le suivi selon la procédure, donner une information exacte, ne promettre aucun délai non confirmé."},
+{p:"Dossier rejeté ou complément demandé",a:"Informer le client du motif, lui lister les pièces à fournir, noter l'échange selon la procédure."},
+{p:"Récépissé non remis ou copie non conservée",a:"Remettre systématiquement le récépissé au client et classer la copie du dossier selon la procédure d'archivage."},
+{p:"Client demande un service que l'agence ne propose pas",a:"Expliquer clairement ce qui est possible, l'orienter vers le bon service CNSS, ne rien promettre."}]},
+11:{d:"Opérations de change : respecter le taux du jour, les limites réglementaires et la procédure interne.",it:[
+{p:"Le client conteste le taux",a:"Montrer le taux affiché du jour, expliquer calmement, ne pas négocier hors procédure."},
+{p:"Billet suspect ou abîmé",a:"Ne pas l'accepter, suivre la procédure de contrôle, prévenir le responsable."},
+{p:"Erreur de comptage en devises",a:"Compter devant le client, répéter le montant à voix haute, vérifier avant de remettre."}]}
+};
+function K(i){if(!S.kb)S.kb={};if(!S.kb[i])S.kb[i]=JSON.parse(JSON.stringify(DK[i]||{d:"",it:[]}));return S.kb[i]}
+function kbShow(i){var t=find(cur),k=K(i);kk=i;
+var h='<h2>'+SK[i][0]+' · '+SK[i][1]+'</h2><label>Détails de la compétence / تفاصيل المهارة</label><textarea rows="4" data-kf="d">'+esc(k.d)+'</textarea><h3 style="font-size:15px">⚠️ Problèmes et solutions</h3>';
+k.it.forEach(function(x,j){h+='<div class="j" style="display:block"><b>⚠️ '+esc(x.p)+'</b><br>✅ '+esc(x.a)+'<br><button class="btn del" data-a="kbdel" data-j="'+j+'" style="padding:2px 10px;font-size:12px;margin-top:4px">Supprimer</button></div>'});
+h+='<label>Nouveau problème</label><input id="kp"><label>Que faire ?</label><textarea id="ka" rows="2"></textarea><button class="btn alt" data-a="kbadd" style="width:100%">＋ Ajouter</button>';
+if(t)h+='<label style="display:block;margin-top:10px">Difficultés observées chez ce stagiaire / ملاحظات على المتدرب</label><textarea rows="3" data-kf="o">'+esc(t.obs[i])+'</textarea>';
+h+='<div class="row" style="margin-top:10px"><button class="btn" data-a="kbclose">Fermer</button><button class="btn alt" data-a="kbreset">Réinitialiser</button></div>';
+$('kbd').innerHTML=h;if(!$('kbd').open)$('kbd').showModal()}
 function find(id){return S.t.filter(function(t){return t.id===id})[0]}
 function avg(a){var v=a.filter(function(x){return x>0});return v.length?v.reduce(function(p,c){return p+c},0)/v.length:null}
 function f(n){return n==null?'–':n.toFixed(1)}
@@ -117,16 +169,16 @@ function home(){
   h+='<div class="row"><input id="q" placeholder="Rechercher… / بحث" value="'+esc(q)+'" style="flex:2"><select id="fs" style="flex:1"><option value="">Tous</option>'+ST.map(function(s){return'<option'+(fs===s?' selected':'')+'>'+s+'</option>'}).join('')+'</select></div>';
   var L=T.filter(function(t){return t.name.toLowerCase().indexOf(q.toLowerCase())>-1&&(!fs||t.st===fs)});
   if(!L.length)return h+'<div class="empty">'+(T.length?'Aucun résultat.':'Aucun stagiaire. Appuyez sur « Ajouter ».<br>ما كاين حتى متدرب.')+'</div>';
-  L.forEach(function(t){var a=avg(t.sc);h+='<div class="card"><div class="t" data-a="open" data-id="'+t.id+'"><div><h3>'+esc(t.name)+'</h3><p>Début : '+esc(t.start)+' · ✅ '+t.val.filter(Boolean).length+'/10</p><span class="chip">'+esc(t.st)+'</span>'+(isDue(t)?' <span class="chip" style="background:#fdecea;color:var(--rd)">📨 Rapport dû</span>':'')+'</div><span class="badge '+(a!=null&&a<3?'low':'')+'">'+f(a)+'</span></div><div class="bar"><i style="width:'+(a||0)*20+'%"></i></div></div>'});
+  L.forEach(function(t){var a=avg(t.sc);h+='<div class="card"><div class="t" data-a="open" data-id="'+t.id+'"><div><h3>'+esc(t.name)+'</h3><p>Début : '+esc(t.start)+' · ✅ '+t.val.filter(Boolean).length+'/'+SK.length+'</p><span class="chip">'+esc(t.st)+'</span>'+(isDue(t)?' <span class="chip" style="background:#fdecea;color:var(--rd)">📨 Rapport dû</span>':'')+'</div><span class="badge '+(a!=null&&a<3?'low':'')+'">'+f(a)+'</span></div><div class="bar"><i style="width:'+(a||0)*20+'%"></i></div></div>'});
   return h;
 }
 function addF(){return '<div class="card"><h2>Nouveau stagiaire / متدرب جديد</h2><label>Nom complet / الاسم الكامل *</label><input id="fn"><label>Téléphone</label><input id="fp" type="tel"><label>Date de début / تاريخ البداية</label><input id="fd" type="date" value="'+today()+'"><button class="btn" data-a="addT" style="width:100%">Créer le profil</button></div>'}
 function prof(){
   var t=find(cur);if(!t){view='home';return home()}
-  var h='<div class="card"><div class="t"><div><h3>'+esc(t.name)+'</h3><p>Début : '+esc(t.start)+(t.phone?' · '+esc(t.phone):'')+'<br>✅ '+t.val.filter(Boolean).length+'/10 validées<br>📨 '+(t.rep.length?'dernier rapport il y a '+dueDays(t)+' j':'aucun rapport envoyé')+(isDue(t)?' <b style="color:var(--rd)">⏰ à envoyer</b>':'')+'</p></div><span class="badge" id="avg">'+f(avg(t.sc))+'</span></div></div>';
+  var h='<div class="card"><div class="t"><div><h3>'+esc(t.name)+'</h3><p>Début : '+esc(t.start)+(t.phone?' · '+esc(t.phone):'')+'<br>✅ '+t.val.filter(Boolean).length+'/'+SK.length+' validées<br>📨 '+(t.rep.length?'dernier rapport il y a '+dueDays(t)+' j':'aucun rapport envoyé')+(isDue(t)?' <b style="color:var(--rd)">⏰ à envoyer</b>':'')+'</p></div><span class="badge" id="avg">'+f(avg(t.sc))+'</span></div></div>';
   h+='<div class="card"><h2>Compétences / المهارات</h2>';
-  SK.forEach(function(s,i){var d=(t.init[i]>0&&t.sc[i]>0)?t.sc[i]-t.init[i]:null;
-    h+='<div class="sk"><div><span>'+s[0]+' · '+s[1]+'</span><span><b id="v'+i+'">'+t.sc[i]+'/5</b> <span id="d'+i+'">'+dl(d)+'</span></span></div><input type="range" min="0" max="5" step="1" value="'+t.sc[i]+'" data-k="'+i+'"><button class="btn alt" data-a="val" data-k="'+i+'" style="padding:3px 10px;font-size:12px;margin-bottom:8px">'+(t.val[i]?'✅ Validée le '+t.val[i]:'☐ Valider la compétence')+'</button></div>'});
+  ORDER.forEach(function(i){var s=SK[i],d=(t.init[i]>0&&t.sc[i]>0)?t.sc[i]-t.init[i]:null;
+    h+='<div class="sk"><div><span>'+s[0]+' · '+s[1]+'</span><span><b id="v'+i+'">'+t.sc[i]+'/5</b> <span id="d'+i+'">'+dl(d)+'</span></span></div><input type="range" min="0" max="5" step="1" value="'+t.sc[i]+'" data-k="'+i+'"><button class="btn alt" data-a="val" data-k="'+i+'" style="padding:3px 10px;font-size:12px;margin-bottom:8px">'+(t.val[i]?'✅ Validée le '+t.val[i]:'☐ Valider la compétence')+'</button> <button class="btn alt" data-a="kb" data-k="'+i+'" style="padding:3px 10px;font-size:12px;margin-bottom:8px">📖 Détails'+(t.obs[i]?' •':'')+'</button></div>'});
   h+='<button class="btn alt" data-a="init" style="width:100%">📌 Fixer les notes actuelles comme niveau initial</button></div>';
   h+='<div class="card"><label>Statut</label><select data-f="st">'+ST.map(function(s){return'<option'+(t.st===s?' selected':'')+'>'+s+'</option>'}).join('')+'</select>';
   [['str','Points forts / نقاط القوة',2],['weak','Points à améliorer / نقاط الضعف',2],['notes','Observations / ملاحظات',3]].forEach(function(x){h+='<label>'+x[1]+'</label><textarea rows="'+x[2]+'" data-f="'+x[0]+'">'+esc(t[x[0]])+'</textarea>'});
@@ -156,8 +208,8 @@ function gen(t,m){
 }
 function report(t){
   var h='<h1>CASH PLUS – RAPPORT DE SUIVI</h1><p><b>'+esc(t.name)+'</b><br>Début : '+esc(t.start)+' · Statut : '+esc(t.st)+'<br>Moyenne : '+f(avg(t.sc))+'/5</p><table>';
-  SK.forEach(function(s,i){h+='<tr><td>'+s[0]+' / '+s[1]+'</td><td style="width:60px;text-align:center">'+t.sc[i]+'/5</td><td style="width:110px;text-align:center">'+(t.val[i]?'✔ '+t.val[i]:'—')+'</td></tr>'});
-  h+='</table><h3>Points forts</h3><p>'+esc(t.str||'—')+'</p><h3>Points à améliorer</h3><p>'+esc(t.weak||'—')+'</p><h3>Observations</h3><p>'+esc(t.notes||'—')+'</p>';
+  ORDER.forEach(function(i){var s=SK[i];h+='<tr><td>'+s[0]+' / '+s[1]+'</td><td style="width:60px;text-align:center">'+t.sc[i]+'/5</td><td style="width:110px;text-align:center">'+(t.val[i]?'✔ '+t.val[i]:'—')+'</td></tr>'});
+  h+='</table>'+(ORDER.some(function(i){return t.obs[i]})?'<h3>Difficultés observées</h3>'+ORDER.filter(function(i){return t.obs[i]}).map(function(i){return'<p><b>'+SK[i][0]+' :</b> '+esc(t.obs[i])+'</p>'}).join(''):'')+'<h3>Points forts</h3><p>'+esc(t.str||'—')+'</p><h3>Points à améliorer</h3><p>'+esc(t.weak||'—')+'</p><h3>Observations</h3><p>'+esc(t.notes||'—')+'</p>';
   if(t.j.length){h+='<h3>Journal</h3>'+t.j.map(function(e){return'<p>'+esc(e.d)+' : '+esc(e.x)+'</p>'}).join('')}
   return h+'<p style="margin-top:30px">Établi par : '+esc(S.set.name||'CCF')+' · '+esc(S.set.agency||'')+' · '+today()+'</p>';
 }
@@ -172,14 +224,19 @@ document.addEventListener('click',function(ev){
   else if(a==='import')$('file').click();
   else if(a==='open'){cur=b.dataset.id;view='prof';render();scrollTo(0,0)}
   else if(a==='addT'){var n=$('fn').value.trim();if(!n){alert('Nom obligatoire / الاسم ضروري');return}
-    var z=SK.map(function(){return 0}),x={id:'t'+Date.now(),name:n,phone:$('fp').value.trim(),start:$('fd').value,sc:z.slice(),init:z.slice(),val:SK.map(function(){return''}),tc:SK.map(function(){return 0}),rep:[],str:'',weak:'',notes:'',st:ST[0],j:[]};S.t.push(x);save();cur=x.id;view='prof';render()}
+    var z=SK.map(function(){return 0}),x={id:'t'+Date.now(),name:n,phone:$('fp').value.trim(),start:$('fd').value,sc:z.slice(),init:z.slice(),val:SK.map(function(){return''}),tc:SK.map(function(){return 0}),rep:[],obs:SK.map(function(){return''}),str:'',weak:'',notes:'',st:ST[0],j:[]};S.t.push(x);save();cur=x.id;view='prof';render()}
   else if(a==='val'){var k=+b.dataset.k;if(!t.val[k]){if(t.sc[k]<3&&!confirm('Note inférieure à 3. Valider quand même ? / النقطة أقل من 3، تأكد؟'))return;t.val[k]=today()}else t.val[k]='';save();render()}
   else if(a==='rep'){if(avg(t.sc)==null){alert('Aucune note saisie / ما كاين تقييم');return}
-    var ix=topicsOf(t).filter(function(i){return i<8});
+    var ix=topicsOf(t).filter(function(i){return TI.indexOf(i)>-1});
     if(!ix.length&&!confirm('Aucun module mis à jour depuis le dernier rapport. Continuer ? / ما تبدلات حتى مهارة، تكمل؟'))return;
     var base=lastTs(t)?new Date(lastTs(t)).toISOString().slice(0,10):t.start,m2=mail(t,{per:'du '+base+' au '+today(),top:jn(ix.map(function(i){return SH[i]}))});
     pend=t.id;view='ai';render();show('Objet : '+m2.s+'\n\n'+m2.b)}
   else if(a==='sent'){var n=topicsOf(t).length;t.rep.push({ts:Date.now(),d:today(),n:n});pend=null;save();view='prof';render();alert('Rapport enregistré. Prochain dans 3 jours. / تم، التقرير الجاي بعد 3 أيام')}
+  else if(a==='kb')kbShow(+b.dataset.k);
+  else if(a==='kbclose'){$('kbd').close();render()}
+  else if(a==='kbadd'){var p=$('kp').value.trim();if(!p)return;K(kk).it.push({p:p,a:$('ka').value.trim()});save();kbShow(kk)}
+  else if(a==='kbdel'){K(kk).it.splice(+b.dataset.j,1);save();kbShow(kk)}
+  else if(a==='kbreset'){if(confirm('Revenir au contenu par défaut ? / رجوع للمحتوى الأصلي؟')){delete S.kb[kk];save();kbShow(kk)}}
   else if(a==='init'){t.init=t.sc.slice();save();render()}
   else if(a==='addJ'){var v=$('jn').value.trim();if(!v)return;t.j.push({d:today(),x:v});save();render()}
   else if(a==='delJ'){t.j.splice(+b.dataset.k,1);save();render()}
@@ -200,6 +257,7 @@ document.addEventListener('input',function(e){
   if(el.id==='q'){q=el.value;var p=el.selectionStart;render();var n=$('q');n.focus();n.setSelectionRange(p,p)}
   else if(el.dataset.k!==undefined&&t){var i=+el.dataset.k;t.sc[i]=+el.value;t.tc[i]=Date.now();$('v'+i).textContent=el.value+'/5';$('d'+i).innerHTML=dl((t.init[i]>0&&t.sc[i]>0)?t.sc[i]-t.init[i]:null);$('avg').textContent=f(avg(t.sc));save()}
   else if(el.dataset.f&&t){t[el.dataset.f]=el.value;save()}
+  else if(el.dataset.kf){if(el.dataset.kf==='d')K(kk).d=el.value;else if(t)t.obs[kk]=el.value;save()}
 });
 document.addEventListener('change',function(e){
   if(e.target.id==='fs'){fs=e.target.value;render()}
@@ -217,7 +275,7 @@ document.body.appendChild(L);
 function $(i){return document.getElementById(i)}
 function has(){try{return !!localStorage.getItem(K)}catch(e){return false}}
 function hs(s){if(!window.crypto||!crypto.subtle){alert('HTTPS requis pour le code PIN');return Promise.reject()}return crypto.subtle.digest('SHA-256',new TextEncoder().encode('ccf:'+s)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')})}
-function lock(){if(!has())return;var d=$('dlg');if(d.open)d.close();$('pin').value='';$('perr').textContent='';L.style.display='flex'}
+function lock(){if(!has())return;['dlg','kbd'].forEach(function(n){var d=$(n);if(d.open)d.close()});$('pin').value='';$('perr').textContent='';L.style.display='flex'}
 function unlock(){hs($('pin').value).then(function(v){if(v===localStorage.getItem(K))L.style.display='none';else{$('perr').textContent='Code incorrect / كود غلط';$('pin').value=''}})}
 $('unl').onclick=unlock;$('pin').onkeydown=function(e){if(e.key==='Enter')unlock()};
 $('pinSave').onclick=function(){var v=$('pinIn').value;if(!/^\d{4,8}$/.test(v)){alert('4 à 8 chiffres / من 4 إلى 8 أرقام');return}hs(v).then(function(h){localStorage.setItem(K,h);$('pinIn').value='';alert('Code PIN activé / تم تفعيل القفل')})};
