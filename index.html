@@ -60,6 +60,8 @@ h2{font-size:17px;margin:0 0 10px}.j{border-top:1px solid var(--bd);padding:8px 
 <script>
 (function(){
 var KEY='cashplus_ccf_v2',OLD='cashplus_ccf_v1';
+// Collez ici l'URL de votre Worker Cloudflare (ex: https://ccf-ai.xxx.workers.dev). Vide = IA locale uniquement.
+var AI_URL='';
 var SK=[['Conformité','الامتثال'],['Opérations nationales','العمليات الوطنية'],['Envois internationaux','التحويلات الدولية'],['Utilisation Odoo','استعمال Odoo'],['Archivage','الأرشفة'],['Produits Cash Plus','منتجات Cash Plus'],['Vente et persuasion','البيع والإقناع'],['Relation client','العلاقة مع الزبناء'],['Gestion du stress','التحكم في الضغط'],['Autonomie et rapidité','الاستقلالية والسرعة']];
 var ST=['En formation','À renforcer','Prêt avec accompagnement','Prêt à travailler','Formation terminée'];
 var S={t:[],set:{name:'',agency:''}},view='home',cur=null,q='',fs='';
@@ -67,6 +69,23 @@ function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function load(){try{var d=JSON.parse(localStorage.getItem(KEY));if(d&&d.t)S=d}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Stockage indisponible / التخزين غير متاح')}}
+function show(txt){$('aiOut').innerHTML='<div class="card out" id="res">'+esc(txt)+'</div><button class="btn alt" data-a="copy" style="width:100%">📋 Copier</button>'+(txt.indexOf('Objet :')===0?'<button class="btn alt" data-a="mailto" style="width:100%;margin-top:8px">✉ Ouvrir dans mon email</button>':'')}
+function online(t,m,o){o=o||{};var P={mode:m,per:o.per,topics:o.top,dest:o.ag,avg:avg(t.sc),status:t.st,skills:SK.map(function(s,i){return{n:s[0],now:t.sc[i],init:t.init[i]}}),strengths:t.str.slice(0,500),weaknesses:t.weak.slice(0,500),notes:t.notes.slice(0,500)};
+var c=new AbortController(),to=setTimeout(function(){c.abort()},25000);
+return fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(P),signal:c.signal}).then(function(r){clearTimeout(to);if(!r.ok)throw 0;return r.json()}).then(function(d){if(!d.text)throw 0;return d.text})}
+var SH=["la conformité","les opérations nationales","les envois internationaux","l'utilisation d'Odoo","l'archivage","les produits Cash Plus","la vente et la persuasion","la relation client"];
+function jn(a){return a.length>1?a.slice(0,-1).join(", ")+" et "+a[a.length-1]:(a[0]||"")}
+function mail(t,o){
+ var a=avg(t.sc);if(a==null)return null;
+ var ok=t.st.indexOf("Prêt")===0,done=t.st===ST[4],N=t.name;
+ var top=o.top||jn(SH.filter(function(x,i){return t.sc[i]>0})),lo=jn(SH.filter(function(x,i){return t.sc[i]>=1&&t.sc[i]<=2}));
+ var per=o.per?" ("+o.per+")":"",sg="\n\nCordialement,\n\n"+(S.set.name||"[Nom CCF]")+"\nChargé de Conduite de Formation (CCF)\nCash Plus",sj="Compte rendu de suivi de formation – "+N,b;
+ if(done){sj="Compte rendu final de formation – "+N;b="Bonjour,\n\nSuite à la période de formation de "+N+(o.per?", "+o.per:"")+", voici un bref bilan de son évolution.\n\nNous avons travaillé sur "+(top||"les différents sujets du poste")+".\n\n"+(lo?"Certains points restent à renforcer, notamment "+lo+".\n\n":"")+(ok?"Globalement, son évolution est positive"+(o.ag?" et il/elle devrait pouvoir intégrer "+o.ag+".":"."):"Un accompagnement reste nécessaire avant une prise de poste en autonomie.")}
+ else if(a>=4)b="Bonjour,\n\nDurant cette période"+per+", "+N+" a travaillé sur "+top+".\n\nSon évolution est très positive : il/elle comprend rapidement les procédures et les applique correctement en pratique.\n\n"+(lo?"Point à renforcer : "+lo+".\n\n":"")+(ok?"Son niveau actuel lui permet d'envisager une prise de poste.":"Je poursuis le suivi avant de confirmer son autonomie.");
+ else if(a>=3)b="Bonjour,\n\nDurant les derniers jours"+per+", "+N+" a poursuivi sa formation sur "+top+".\n\nIl/Elle montre une bonne compréhension des explications et une évolution encourageante.\n\n"+(lo?"Cependant, certains points nécessitent encore de la pratique, notamment "+lo+".\n\n":"")+"Nous continuerons à travailler sur ces aspects afin de renforcer son autonomie.";
+ else if(a>=2){sj="Point sur l'évolution de formation – "+N;b="Bonjour,\n\nDurant cette période"+per+", "+N+" a travaillé sur "+top+".\n\nIl/Elle commence à comprendre les procédures, mais l'assimilation reste progressive et nécessite encore un accompagnement régulier.\n\n"+(lo?"Certains points, notamment "+lo+", demandent davantage de pratique.\n\n":"")+"Nous allons poursuivre l'accompagnement afin de consolider ses connaissances et son autonomie."}
+ else{sj="Évaluation de formation – "+N;b="Bonjour,\n\nDurant cette période"+per+", "+N+" a été accompagné(e) sur "+top+".\n\nCependant, plusieurs difficultés ont été constatées"+(lo?", notamment sur "+lo:"")+".\n\nÀ ce stade, son niveau d'autonomie reste insuffisant pour assurer les tâches sans assistance. Un accompagnement supplémentaire est nécessaire pour évaluer sa progression."}
+ return{s:sj,b:b+sg}}
 function find(id){return S.t.filter(function(t){return t.id===id})[0]}
 function avg(a){var v=a.filter(function(x){return x>0});return v.length?v.reduce(function(p,c){return p+c},0)/v.length:null}
 function f(n){return n==null?'–':n.toFixed(1)}
@@ -105,7 +124,8 @@ function prof(){
 function dl(d){return d==null?'':d>0?'<span class="up">▲ +'+d+'</span>':d<0?'<span class="dn">▼ '+d+'</span>':'<span style="color:var(--mu);font-size:11px">＝</span>'}
 function ai(){
   var h='<div class="card"><h2>Assistant IA / المساعد</h2><label>Stagiaire / المتدرب</label><select id="aiSel"><option value="">— choisir —</option>'+S.t.map(function(t){return'<option value="'+t.id+'"'+(t.id===cur?' selected':'')+'>'+esc(t.name)+'</option>'}).join('')+'</select>';
-  h+='<div class="row"><button class="btn" data-a="an" data-m="a">Analyse</button><button class="btn alt" data-a="an" data-m="p">Plan 2 semaines</button><button class="btn alt" data-a="an" data-m="m">Feedback</button></div></div><div id="aiOut"></div>';
+  if(AI_URL)h+='<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="useAI" style="width:auto;margin:0"> IA en ligne (anonymisée, sans nom) / ذكاء اصطناعي أونلاين</label>';
+  h+='<div class="row"><button class="btn" data-a="an" data-m="a">Analyse</button><button class="btn alt" data-a="an" data-m="p">Plan 2 semaines</button><button class="btn alt" data-a="an" data-m="m">Feedback</button></div></div><div class="card"><h2>✉ Email de suivi / الإيميل</h2><label>Période</label><input id="ePer" placeholder="du … au …"><label>Sujets abordés (facultatif, sinon auto)</label><input id="eTop"><label>Agence / date de prise de poste (facultatif)</label><input id="eAg"><div class="row"><button class="btn" data-a="mail" data-o="0">Modèle</button>'+(AI_URL?'<button class="btn alt" data-a="mail" data-o="1">IA en ligne</button>':'')+'</div></div><div id="aiOut"></div>';
   return h;
 }
 function lists(t){var lo=[],hi=[];SK.forEach(function(s,i){if(t.sc[i]>=1&&t.sc[i]<=2)lo.push(i);if(t.sc[i]>=4)hi.push(i)});return{lo:lo,hi:hi}}
@@ -145,7 +165,13 @@ document.addEventListener('click',function(ev){
   else if(a==='delT'){if(confirm('Supprimer ce profil ? / مسح المتدرب؟')){S.t=S.t.filter(function(x){return x!==t});save();view='home';render()}}
   else if(a==='pdf'){$('rep').innerHTML=report(t);window.print()}
   else if(a==='ask'){view='ai';render();$('aiOut').innerHTML='<div class="card out">'+esc(gen(t,'a'))+'</div>'}
-  else if(a==='an'){var id=$('aiSel').value;if(!id){alert('Choisissez un stagiaire');return}cur=id;$('aiOut').innerHTML='<div class="card out" id="res">'+esc(gen(find(id),b.dataset.m))+'</div><button class="btn alt" data-a="copy" style="width:100%">📋 Copier</button>'}
+  else if(a==='an'){var id=$('aiSel').value;if(!id){alert('Choisissez un stagiaire');return}cur=id;var t2=find(id),m=b.dataset.m,loc=gen(t2,m);
+    if(AI_URL&&$('useAI')&&$('useAI').checked&&navigator.onLine){$('aiOut').innerHTML='<div class="card">⏳ IA en cours…</div>';online(t2,m).then(show,function(){show(loc+'\n\n(IA indisponible : analyse locale affichée.)')})}else show(loc)}
+  else if(a==='mail'){var id=$('aiSel').value;if(!id){alert('Choisissez un stagiaire');return}cur=id;var t3=find(id),o={per:$('ePer').value.trim(),top:$('eTop').value.trim(),ag:$('eAg').value.trim()},m1=mail(t3,o);
+    if(!m1){alert('Aucune note saisie / ما كاين تقييم');return}
+    var lc='Objet : '+m1.s+'\n\n'+m1.b;
+    if(b.dataset.o==='1'&&AI_URL&&navigator.onLine){$('aiOut').innerHTML='<div class="card">⏳ IA en cours…</div>';online(t3,'e',o).then(function(x){show(x.replace(/\[Stagiaire\]/g,t3.name).replace(/\[Nom CCF\]/g,S.set.name||'[Nom CCF]'))},function(){show(lc+'\n\n(IA indisponible : modèle local affiché.)')})}else show(lc)}
+  else if(a==='mailto'){var tx=$('res').textContent.split('\n');location.href='mailto:?subject='+encodeURIComponent(tx[0].replace(/^Objet : /,''))+'&body='+encodeURIComponent(tx.slice(2).join('\n'))}
   else if(a==='copy'){try{navigator.clipboard.writeText($('res').textContent);b.textContent='✓ Copié'}catch(e){}}
 });
 document.addEventListener('input',function(e){
