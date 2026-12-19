@@ -65,6 +65,8 @@ var KEY='cashplus_ccf_v2',OLD='cashplus_ccf_v1';
 var AI_URL='';
 var SK=[['Conformité','الامتثال'],['Opérations nationales','العمليات الوطنية'],['Envois internationaux','التحويلات الدولية'],['Utilisation Odoo','استعمال Odoo'],['Archivage','الأرشفة'],['Produits Cash Plus','منتجات Cash Plus'],['Vente et persuasion','البيع والإقناع'],['Relation client','العلاقة مع الزبناء'],['Gestion du stress','التحكم في الضغط'],['Autonomie et rapidité','الاستقلالية والسرعة'],['Traitement dossier CNSS','معالجة ملفات CNSS'],['Opérations de change','عمليات الصرف']];
 var ORDER=[0,1,2,10,11,3,4,5,6,7,8,9],TI=[0,1,2,3,4,5,6,7,10,11],kk=0;
+var IND=["Politique Qualité ISO","Didacticiel – Connaissance du Groupe","Didacticiel – Missions du Chargé de clientèle","Didacticiel – Accueil, attitude & comportement","Didacticiel – Réalisation des transactions","Didacticiel – Conformité et prévention de la fraude","Didacticiel – Archivage et sécurité de l'information","Didacticiel – Gestion et développement de l'agence","Guide d'utilisation de Money service","Guide d'utilisation Odoo","Présentation des produits Cash Plus","Procédure gestion des réclamations","Procédure achat et maintenance","Les nouveaux produits : QR Code","Procédures métier","Autres : conformité + tâches du CCS + communication interne"];
+var INS=["la politique qualité ISO","la connaissance du Groupe","les missions du chargé de clientèle","l'accueil et le comportement","la réalisation des transactions","la prévention de la fraude","la sécurité de l'information","la gestion et le développement de l'agence","l'utilisation de Money service","l'utilisation d'Odoo","les produits Cash Plus","la gestion des réclamations","la procédure achat et maintenance","le QR Code","les procédures métier","la communication interne"];
 var ST=['En formation','À renforcer','Prêt avec accompagnement','Prêt à travailler','Formation terminée'];
 var S={t:[],set:{name:'',agency:''}},view='home',cur=null,q='',fs='',pend=null;
 function $(i){return document.getElementById(i)}
@@ -79,6 +81,8 @@ function fix(){
   ['str','weak','notes'].forEach(function(k){t[k]=t[k]||''});
   if(ST.indexOf(t.st)<0)t.st=ST[0];
   if(!Array.isArray(t.j))t.j=[];if(!Array.isArray(t.rep))t.rep=[];var ob=Array.isArray(t.obs)?t.obs:[];t.obs=SK.map(function(_,i){return ob[i]||''});
+  var I=t.ind&&typeof t.ind==='object'?t.ind:{},inf=I.info&&typeof I.info==='object'?I.info:{};
+  t.ind={info:{fonction:inf.fonction||'Chargé de clientèle',agence:inf.agence||'',embauche:inf.embauche||'',resp:inf.resp||'',formateur:inf.formateur||'',ccs:inf.ccs||''},items:IND.map(function(_,j){var x=(Array.isArray(I.items)&&I.items[j])||{};return{ok:!!x.ok,by:x.by||'',d:x.d||'',c:x.c||'',ts:+x.ts||0}}),comment:I.comment||''};
   return t})}
 function lastTs(t){return t.rep.length?t.rep[t.rep.length-1].ts:0}
 function dueDays(t){var b=lastTs(t)||Date.parse(t.start)||Date.now();return Math.floor((Date.now()-b)/864e5)}
@@ -158,8 +162,8 @@ function f(n){return n==null?'–':n.toFixed(1)}
 function today(){return new Date().toISOString().slice(0,10)}
 function render(){
   var s=S.set;$('who').textContent=(s.name||s.agency)?[s.name,s.agency].filter(Boolean).join(' · '):'Suivi des stagiaires';
-  [].forEach.call($('nav').children,function(b){b.classList.toggle('on',b.dataset.v===view||(view==='prof'&&b.dataset.v==='home'))});
-  $('app').innerHTML=view==='home'?home():view==='add'?addF():view==='prof'?prof():ai();
+  [].forEach.call($('nav').children,function(b){b.classList.toggle('on',b.dataset.v===view||(view==='prof'&&b.dataset.v==='home')||(view==='ind'&&b.dataset.v==='home'))});
+  $('app').innerHTML=view==='home'?home():view==='add'?addF():view==='prof'?prof():view==='ind'?indV():ai();
 }
 function bk(){try{var d=+localStorage.getItem('ccf_lastbk')||0;if(S.t.length&&Date.now()-d>6048e5)return '<div class="card" style="border-color:var(--yl)">⚠️ Pas de sauvegarde récente / ما كاينش نسخة احتياطية حديثة<button class="btn alt" data-a="export" style="width:100%;margin-top:8px">⬇ Sauvegarder maintenant</button></div>'}catch(e){}return ''}
 function home(){
@@ -176,6 +180,8 @@ function addF(){return '<div class="card"><h2>Nouveau stagiaire / متدرب ج�
 function prof(){
   var t=find(cur);if(!t){view='home';return home()}
   var h='<div class="card"><div class="t"><div><h3>'+esc(t.name)+'</h3><p>Début : '+esc(t.start)+(t.phone?' · '+esc(t.phone):'')+'<br>✅ '+t.val.filter(Boolean).length+'/'+SK.length+' validées<br>📨 '+(t.rep.length?'dernier rapport il y a '+dueDays(t)+' j':'aucun rapport envoyé')+(isDue(t)?' <b style="color:var(--rd)">⏰ à envoyer</b>':'')+'</p></div><span class="badge" id="avg">'+f(avg(t.sc))+'</span></div></div>';
+  var ni=t.ind.items.filter(function(x){return x.ok}).length;
+  h+='<div class="card"><div class="t"><div><h3>📋 Fiche d\'induction</h3><p>'+ni+'/'+IND.length+' formations suivies</p></div><button class="btn alt" data-a="ind">Ouvrir</button></div><div class="bar"><i style="width:'+(ni/IND.length*100)+'%"></i></div></div>';
   h+='<div class="card"><h2>Compétences / المهارات</h2>';
   ORDER.forEach(function(i){var s=SK[i],d=(t.init[i]>0&&t.sc[i]>0)?t.sc[i]-t.init[i]:null;
     h+='<div class="sk"><div><span>'+s[0]+' · '+s[1]+'</span><span><b id="v'+i+'">'+t.sc[i]+'/5</b> <span id="d'+i+'">'+dl(d)+'</span></span></div><input type="range" min="0" max="5" step="1" value="'+t.sc[i]+'" data-k="'+i+'"><button class="btn alt" data-a="val" data-k="'+i+'" style="padding:3px 10px;font-size:12px;margin-bottom:8px">'+(t.val[i]?'✅ Validée le '+t.val[i]:'☐ Valider la compétence')+'</button> <button class="btn alt" data-a="kb" data-k="'+i+'" style="padding:3px 10px;font-size:12px;margin-bottom:8px">📖 Détails'+(t.obs[i]?' •':'')+'</button></div>'});
@@ -187,6 +193,18 @@ function prof(){
   h+='</div><button class="btn" data-a="rep" style="width:100%;margin-bottom:8px">📨 Rapport des 3 jours'+(isDue(t)?' ⏰':'')+'</button><div class="row"><button class="btn" data-a="pdf">🖨 Rapport PDF</button><button class="btn alt" data-a="ask">✦ Analyse IA</button></div><button class="btn del" data-a="delT" style="width:100%">Supprimer ce profil</button>';
   return h;
 }
+function indV(){var t=find(cur);if(!t){view='home';return home()}var I=t.ind,n=I.info;
+ var h='<div class="card"><button class="btn alt" data-v="prof" style="margin-bottom:10px">← '+esc(t.name)+'</button><h2>📋 Fiche d\'induction</h2>';
+ [['fonction','Fonction / الوظيفة'],['agence','Agence de formation (code) / وكالة التكوين'],['embauche','Date d\'embauche / تاريخ التوظيف','date'],['resp','Responsable hiérarchique / المسؤول المباشر'],['formateur','Nom du formateur / المكوّن'],['ccs','Nom du CCS']].forEach(function(f){h+='<label>'+f[1]+'</label><input data-ii="'+f[0]+'"'+(f[2]?' type="date"':'')+' value="'+esc(n[f[0]])+'">'});
+ h+='</div><div class="card"><h2>Formations suivies / التكوينات</h2>';
+ IND.forEach(function(x,j){var it=I.items[j];h+='<div style="border-top:1px solid var(--bd);padding:8px 0"><label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" data-ij="'+j+'" data-fld="ok" style="width:auto;margin:0"'+(it.ok?' checked':'')+'> '+esc(x)+'</label>';
+  if(it.ok)h+='<div class="row" style="margin:6px 0 0"><input data-ij="'+j+'" data-fld="by" placeholder="Assurée par" value="'+esc(it.by)+'" style="margin:0"><input type="date" data-ij="'+j+'" data-fld="d" value="'+esc(it.d)+'" style="margin:0"></div><input data-ij="'+j+'" data-fld="c" placeholder="Commentaire" value="'+esc(it.c)+'" style="margin:6px 0 0">';
+  h+='</div>'});
+ return h+'</div><div class="card"><label>Commentaires du CCS / ملاحظات المسؤول</label><textarea rows="3" data-icm="1">'+esc(I.comment)+'</textarea><button class="btn" data-a="indpdf" style="width:100%">🖨 Fiche d\'induction (PDF)</button></div>'}
+function indRep(t){var I=t.ind,n=I.info;
+ var h='<h1>FICHE D\'INDUCTION</h1><table><tr><td>Nom &amp; prénom</td><td>'+esc(t.name)+'</td></tr><tr><td>Fonction</td><td>'+esc(n.fonction)+'</td></tr><tr><td>Agence de formation (code)</td><td>'+esc(n.agence)+'</td></tr><tr><td>Date d\'embauche</td><td>'+esc(n.embauche)+'</td></tr><tr><td>Responsable hiérarchique</td><td>'+esc(n.resp)+'</td></tr><tr><td>Formateur</td><td>'+esc(n.formateur)+'</td></tr><tr><td>CCS</td><td>'+esc(n.ccs)+'</td></tr></table><h3>Formations suivies</h3><table><tr><td><b>Formation</b></td><td style="width:50px"><b>État</b></td><td><b>Assurée par</b></td><td style="width:90px"><b>Date</b></td><td><b>Commentaires</b></td></tr>';
+ IND.forEach(function(x,j){var it=I.items[j];h+='<tr><td>'+esc(x)+'</td><td style="text-align:center">'+(it.ok?'✔':'')+'</td><td>'+esc(it.by)+'</td><td>'+esc(it.d)+'</td><td>'+esc(it.c)+'</td></tr>'});
+ return h+'</table><h3>Commentaires du CCS</h3><p>'+esc(I.comment||'—')+'</p><table style="margin-top:30px"><tr><td style="height:70px;vertical-align:top">Signature nouveau CC<br>'+esc(t.name)+'</td><td style="vertical-align:top">Signature CCS<br>'+esc(n.ccs)+'</td></tr></table>'}
 function dl(d){return d==null?'':d>0?'<span class="up">▲ +'+d+'</span>':d<0?'<span class="dn">▼ '+d+'</span>':'<span style="color:var(--mu);font-size:11px">＝</span>'}
 function ai(){
   var h='<div class="card"><h2>Assistant IA / المساعد</h2><label>Stagiaire / المتدرب</label><select id="aiSel"><option value="">— choisir —</option>'+S.t.map(function(t){return'<option value="'+t.id+'"'+(t.id===cur?' selected':'')+'>'+esc(t.name)+'</option>'}).join('')+'</select>';
@@ -224,12 +242,15 @@ document.addEventListener('click',function(ev){
   else if(a==='import')$('file').click();
   else if(a==='open'){cur=b.dataset.id;view='prof';render();scrollTo(0,0)}
   else if(a==='addT'){var n=$('fn').value.trim();if(!n){alert('Nom obligatoire / الاسم ضروري');return}
-    var z=SK.map(function(){return 0}),x={id:'t'+Date.now(),name:n,phone:$('fp').value.trim(),start:$('fd').value,sc:z.slice(),init:z.slice(),val:SK.map(function(){return''}),tc:SK.map(function(){return 0}),rep:[],obs:SK.map(function(){return''}),str:'',weak:'',notes:'',st:ST[0],j:[]};S.t.push(x);save();cur=x.id;view='prof';render()}
+    var z=SK.map(function(){return 0}),x={id:'t'+Date.now(),name:n,phone:$('fp').value.trim(),start:$('fd').value,sc:z.slice(),init:z.slice(),val:SK.map(function(){return''}),tc:SK.map(function(){return 0}),rep:[],obs:SK.map(function(){return''}),str:'',weak:'',notes:'',st:ST[0],j:[]};S.t.push(x);fix();save();cur=x.id;view='prof';render()}
   else if(a==='val'){var k=+b.dataset.k;if(!t.val[k]){if(t.sc[k]<3&&!confirm('Note inférieure à 3. Valider quand même ? / النقطة أقل من 3، تأكد؟'))return;t.val[k]=today()}else t.val[k]='';save();render()}
+  else if(a==='ind'){view='ind';render();scrollTo(0,0)}
+  else if(a==='indpdf'){$('rep').innerHTML=indRep(t);window.print()}
   else if(a==='rep'){if(avg(t.sc)==null){alert('Aucune note saisie / ما كاين تقييم');return}
     var ix=topicsOf(t).filter(function(i){return TI.indexOf(i)>-1});
-    if(!ix.length&&!confirm('Aucun module mis à jour depuis le dernier rapport. Continuer ? / ما تبدلات حتى مهارة، تكمل؟'))return;
-    var base=lastTs(t)?new Date(lastTs(t)).toISOString().slice(0,10):t.start,m2=mail(t,{per:'du '+base+' au '+today(),top:jn(ix.map(function(i){return SH[i]}))});
+    var nm=ix.map(function(i){return SH[i]});t.ind.items.forEach(function(it,j){if(it.ok&&it.ts>lastTs(t)&&nm.indexOf(INS[j])<0)nm.push(INS[j])});
+    if(!nm.length&&!confirm('Aucun module mis à jour depuis le dernier rapport. Continuer ? / ما تبدلات حتى مهارة، تكمل؟'))return;
+    var base=lastTs(t)?new Date(lastTs(t)).toISOString().slice(0,10):t.start,m2=mail(t,{per:'du '+base+' au '+today(),top:jn(nm)});
     pend=t.id;view='ai';render();show('Objet : '+m2.s+'\n\n'+m2.b)}
   else if(a==='sent'){var n=topicsOf(t).length;t.rep.push({ts:Date.now(),d:today(),n:n});pend=null;save();view='prof';render();alert('Rapport enregistré. Prochain dans 3 jours. / تم، التقرير الجاي بعد 3 أيام')}
   else if(a==='kb')kbShow(+b.dataset.k);
@@ -256,12 +277,16 @@ document.addEventListener('input',function(e){
   var el=e.target,t=find(cur);
   if(el.id==='q'){q=el.value;var p=el.selectionStart;render();var n=$('q');n.focus();n.setSelectionRange(p,p)}
   else if(el.dataset.k!==undefined&&t){var i=+el.dataset.k;t.sc[i]=+el.value;t.tc[i]=Date.now();$('v'+i).textContent=el.value+'/5';$('d'+i).innerHTML=dl((t.init[i]>0&&t.sc[i]>0)?t.sc[i]-t.init[i]:null);$('avg').textContent=f(avg(t.sc));save()}
+  else if(el.dataset.ii&&t){t.ind.info[el.dataset.ii]=el.value;save()}
+  else if(el.dataset.icm&&t){t.ind.comment=el.value;save()}
+  else if(el.dataset.ij!==undefined&&el.dataset.fld!=='ok'&&t){t.ind.items[+el.dataset.ij][el.dataset.fld]=el.value;save()}
   else if(el.dataset.f&&t){t[el.dataset.f]=el.value;save()}
   else if(el.dataset.kf){if(el.dataset.kf==='d')K(kk).d=el.value;else if(t)t.obs[kk]=el.value;save()}
 });
 document.addEventListener('change',function(e){
   if(e.target.id==='fs'){fs=e.target.value;render()}
   else if(e.target.id==='file'){var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!d.t)throw 0;if(confirm('Remplacer les données actuelles ? / تعويض البيانات؟')){S=d;fix();save();$('dlg').close();render()}}catch(x){alert('Fichier invalide')}};if(e.target.files[0])r.readAsText(e.target.files[0]);e.target.value=''}
+  else if(e.target.dataset.fld==='ok'){var tt=find(cur),it=tt.ind.items[+e.target.dataset.ij];it.ok=e.target.checked;if(it.ok){it.ts=Date.now();if(!it.d)it.d=today();if(!it.c)it.c='FORMÉ';if(!it.by)it.by=tt.ind.info.formateur}else{it.ts=0}save();render()}
 });
 window.addEventListener('error',function(e){var d=$('app');if(d)d.insertAdjacentHTML('afterbegin','<div class="card" style="border-color:var(--rd)">⚠️ Erreur : '+esc(e.message)+'<br><button class="btn alt" data-a="export" style="margin-top:8px">⬇ Sauvegarder les données</button></div>')});
 load();fix();render();
